@@ -1,4 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import {
   View,
   Text,
@@ -48,6 +49,20 @@ export const VisorCamaraEscaneo: React.FC<VisorCamaraEscaneoProps> = ({
 
   // Permisos para cámara nativa en Android
   const [permisoAndroid, solicitarPermisoAndroid] = useCameraPermissions();
+  const [isFocused, setIsFocused] = useState(true);
+
+  const detenerCamaraWeb = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (Platform.OS === 'web' && videoWebRef.current) {
+      videoWebRef.current.srcObject = null;
+      videoWebRef.current.src = URL_VIDEO_MUESTRA;
+      videoWebRef.current.play().catch(() => {});
+    }
+    setCamaraActiva(false);
+  }, []);
 
   // Animación del escáner láser
   useEffect(() => {
@@ -72,10 +87,23 @@ export const VisorCamaraEscaneo: React.FC<VisorCamaraEscaneoProps> = ({
     }
   }, [cargando, animacionLaser]);
 
-  // Limpiar stream web al desmontar
+  // Limpiar stream web al salir de la pantalla o desmontar
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => {
+        setIsFocused(false);
+        detenerCamaraWeb();
+      };
+    }, [detenerCamaraWeb]),
+  );
+
   useEffect(() => {
     return () => {
-      if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop());
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
     };
   }, []);
 
@@ -84,16 +112,7 @@ export const VisorCamaraEscaneo: React.FC<VisorCamaraEscaneoProps> = ({
     if (Platform.OS !== 'web') return;
 
     if (camaraActiva) {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-      }
-      if (videoWebRef.current) {
-        videoWebRef.current.srcObject = null;
-        videoWebRef.current.src = URL_VIDEO_MUESTRA;
-        videoWebRef.current.play().catch(() => {});
-      }
-      setCamaraActiva(false);
+      detenerCamaraWeb();
       return;
     }
 
@@ -237,8 +256,10 @@ export const VisorCamaraEscaneo: React.FC<VisorCamaraEscaneoProps> = ({
               src={!camaraActiva ? URL_VIDEO_MUESTRA : undefined}
             />
           )
+        ) : permisoAndroid?.granted && isFocused ? (
+          <CameraView ref={cameraAndroidRef} active={isFocused} facing="back" style={StyleSheet.absoluteFill} />
         ) : permisoAndroid?.granted ? (
-          <CameraView ref={cameraAndroidRef} facing="back" style={StyleSheet.absoluteFill} />
+          <View style={styles.cajaPermisoAndroid} />
         ) : (
           <View style={styles.cajaPermisoAndroid}>
             <Camera size={44} color="#10B981" />

@@ -212,6 +212,7 @@ export const AsignacionCuadrillasContainer: React.FC = () => {
             err?.message ||
             'Conflicto de disponibilidad detectado al asignar operarios a la cuadrilla.';
           const mensajeTexto = Array.isArray(mensaje) ? mensaje.join('\n\n') : String(mensaje);
+          setActividadSeleccionada(null);
           setModalError(mensajeTexto);
         },
       },

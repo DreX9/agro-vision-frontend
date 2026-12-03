@@ -6,6 +6,7 @@ import { z } from 'zod';
 export const iniciarSesionSchema = z.object({
   correo: z
     .string()
+    .trim()
     .min(1, 'El correo electrónico es requerido')
     .email('Ingresa un correo electrónico válido (ej. admin@santaelena.pe)'),
   password: z

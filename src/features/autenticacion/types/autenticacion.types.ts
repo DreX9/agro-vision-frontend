@@ -17,4 +17,5 @@ export interface UsuarioSesion {
   accessToken: string;
   refreshToken: string;
   expiraEn: number;
+  requiereCambioPassword?: boolean;
 }

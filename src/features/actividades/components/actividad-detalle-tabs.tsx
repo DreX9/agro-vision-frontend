@@ -331,8 +331,13 @@ export const ActividadDetalleTabs: React.FC<ActividadDetalleTabsProps> = ({
 
   return (
     <View style={styles.contenedor}>
-      {/* Selector de pestañas */}
-      <View style={styles.barraTabs}>
+      {/* Selector de pestañas deslizable horizontalmente en móvil */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.barraTabsScroll}
+        contentContainerStyle={styles.barraTabs}
+      >
         <Pressable
           onPress={() => setTabActivo('info')}
           style={[styles.botonTab, tabActivo === 'info' && styles.botonTabActivo]}
@@ -365,7 +370,7 @@ export const ActividadDetalleTabs: React.FC<ActividadDetalleTabsProps> = ({
             </Text>
           </Pressable>
         )}
-      </View>
+      </ScrollView>
 
       {/* Contenido según pestaña */}
       <ScrollView
@@ -1041,11 +1046,15 @@ export const ActividadDetalleTabs: React.FC<ActividadDetalleTabsProps> = ({
 const styles = StyleSheet.create({
   contenedor: { flex: 1 },
   scroll: { flex: 1, width: '100%' },
-  barraTabs: {
-    flexDirection: 'row',
+  barraTabsScroll: {
+    flexGrow: 0,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E2EBDC',
+  },
+  barraTabs: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
   },
   botonTab: {

@@ -187,7 +187,7 @@ export const IniciarSesionForm: React.FC<IniciarSesionFormProps> = ({
           titulo="Iniciar sesión"
           variante="primario"
           cargando={estaCargando}
-          onPress={handleSubmit(onEnviar)}
+          onPress={() => handleSubmit(onEnviar)()}
           estilo={styles.botonSubmit}
         />
 

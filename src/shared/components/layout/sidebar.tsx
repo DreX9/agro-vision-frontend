@@ -9,6 +9,7 @@ import {
   ChevronUp,
   LogOut,
   Shield,
+  UserCog,
 } from 'lucide-react-native';
 import { Palette } from '@/constants/theme';
 import { useAuthStore } from '@/features/autenticacion';
@@ -210,6 +211,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </ScrollView>
 
       <View style={styles.pieUsuario}>
+        <Pressable
+          onPress={() => router.push('/mi-cuenta' as Href)}
+          style={({ pressed }) => [
+            styles.itemMenu,
+            esRutaActiva('/mi-cuenta') && styles.itemMenuActivo,
+            pressed && styles.itemMenuPresionado,
+            colapsado && styles.itemMenuCentrado,
+            { marginBottom: 4 },
+          ]}
+        >
+          <UserCog
+            size={18}
+            color={esRutaActiva('/mi-cuenta') ? Palette.forestGreen : '#E2EBDC'}
+          />
+          {!colapsado && (
+            <Text
+              style={[
+                styles.textoItem,
+                esRutaActiva('/mi-cuenta') && styles.textoItemActivo,
+              ]}
+            >
+              Mi Cuenta
+            </Text>
+          )}
+        </Pressable>
+
         <View style={[styles.infoUsuario, colapsado && styles.infoUsuarioCentrado]}>
           <View style={styles.avatarUsuario}>
             <Shield size={16} color={Palette.forestGreen} />

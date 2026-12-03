@@ -64,7 +64,7 @@ export const UsuariosTabla: React.FC<UsuariosTablaProps> = ({
     }
   };
 
-  const abrirMenu = (u: Usuario, ref: View | null) => {
+  const abrirMenu = (u: Usuario, ref: React.ComponentRef<typeof View> | null) => {
     if (!ref) {
       setUsuarioMenuActivo(u);
       return;
@@ -136,6 +136,7 @@ export const UsuariosTabla: React.FC<UsuariosTablaProps> = ({
       encabezado: 'Correo Institucional',
       flex: 2.0,
       anchoMinimo: 200,
+      ocultarEnTarjetaMovil: true,
       render: (u) => (
         <View style={styles.correoFila}>
           <Mail size={13} color="#6B7280" />
@@ -177,6 +178,7 @@ export const UsuariosTabla: React.FC<UsuariosTablaProps> = ({
       encabezado: 'Sexo',
       flex: 0.9,
       anchoMinimo: 90,
+      ocultarEnTarjetaMovil: true,
       render: (u) => (
         <Text style={styles.datoSecundarioTexto}>{u.sexo || '—'}</Text>
       ),
@@ -186,6 +188,7 @@ export const UsuariosTabla: React.FC<UsuariosTablaProps> = ({
       encabezado: 'Fecha Nac.',
       flex: 1.1,
       anchoMinimo: 110,
+      ocultarEnTarjetaMovil: true,
       render: (u) => (
         <Text style={styles.datoSecundarioTexto}>{u.fechaNacimiento || '—'}</Text>
       ),
@@ -209,7 +212,7 @@ export const UsuariosTabla: React.FC<UsuariosTablaProps> = ({
       anchoMinimo: 80,
       alineacion: 'center',
       render: (u) => {
-        let botonRef: View | null = null;
+        let botonRef: React.ComponentRef<typeof View> | null = null;
         const estaActivo = usuarioMenuActivo?.id === u.id;
 
         return (
@@ -361,7 +364,9 @@ const styles = StyleSheet.create({
   columnaUsuario: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
   },
   avatarIniciales: {
     width: 36,
@@ -380,6 +385,7 @@ const styles = StyleSheet.create({
   },
   infoUsuario: {
     flex: 1,
+    minWidth: 0,
   },
   nombreTexto: {
     fontSize: 14,

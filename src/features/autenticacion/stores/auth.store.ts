@@ -9,6 +9,7 @@ export interface AuthState {
   estaAutenticado: boolean;
   recordarSesion: boolean;
   establecerSesion: (sesion: UsuarioSesion, recordar?: boolean) => void;
+  actualizarUsuarioSesion: (datos: Partial<UsuarioSesion>) => void;
   cerrarSesion: () => void;
 }
 
@@ -54,6 +55,11 @@ export const useAuthStore = create<AuthState>()(
           estaAutenticado: true,
           recordarSesion: recordar,
         }),
+
+      actualizarUsuarioSesion: (datos: Partial<UsuarioSesion>) =>
+        set((state) => ({
+          usuario: state.usuario ? { ...state.usuario, ...datos } : state.usuario,
+        })),
 
       cerrarSesion: () =>
         set({

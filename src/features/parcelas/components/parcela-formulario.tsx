@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Compass, AlertTriangle, AlertCircle } from 'lucide-react-native';
 import { Palette } from '@/constants/theme';
 import { Boton, Input, Badge } from '@/shared/components/ui';
+import { soloTextoSeguro } from '@/shared/utils/validaciones-input';
 import { MapaDelimitador, type ParcelaOcupadaGeo } from '@/shared/components/mapa/mapa-delimitador';
 import { CultivoItem } from '@/features/cultivos/types/cultivo.types';
 import { ParcelaItem } from '../types/parcela.types';
@@ -343,7 +344,8 @@ export const ParcelaFormulario: React.FC<ParcelaFormularioProps> = ({
             label="Nombre o Denominación del Lote *"
             placeholder="Ej. Lote San Isidro 01"
             value={value}
-            onChangeText={onChange}
+            maxLength={150}
+            onChangeText={(texto) => onChange(soloTextoSeguro(texto))}
             error={errors.nombre?.message}
           />
         )}
@@ -592,7 +594,7 @@ export const ParcelaFormulario: React.FC<ParcelaFormularioProps> = ({
           titulo={modo === 'crear' ? 'Registrar Parcela' : 'Actualizar Parcela'}
           variante="primario"
           cargando={guardando}
-          onPress={handleSubmit(manejarSubmit, manejarErroresValidacion)}
+          onPress={() => handleSubmit(manejarSubmit, manejarErroresValidacion)()}
           disabled={puntosPoligono.length < 3 || poligonoTieneSuperposicion || poligonoTieneCruce || guardando}
           estilo={styles.botonGuardarParcela}
           estiloTexto={styles.textoBotonAccion}

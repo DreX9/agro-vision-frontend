@@ -72,7 +72,7 @@ export const ActividadesTabla: React.FC<ActividadesTablaProps> = ({
     return tipo.replace(/_/g, ' ');
   };
 
-  const abrirMenu = (a: ActividadItem, ref: View | null) => {
+  const abrirMenu = (a: ActividadItem, ref: React.ComponentRef<typeof View> | null) => {
     if (!ref) {
       setActividadActiva(a);
       return;
@@ -100,7 +100,7 @@ export const ActividadesTabla: React.FC<ActividadesTablaProps> = ({
     });
   };
 
-  const abrirMenuEstado = (a: ActividadItem, ref: View | null) => {
+  const abrirMenuEstado = (a: ActividadItem, ref: React.ComponentRef<typeof View> | null) => {
     if (!ref) {
       setActividadEstadoActiva(a);
       return;
@@ -229,7 +229,7 @@ export const ActividadesTabla: React.FC<ActividadesTablaProps> = ({
       encabezado: 'Estado',
       anchoMinimo: 135,
       render: (a: ActividadItem) => {
-        let badgeRef: View | null = null;
+        let badgeRef: React.ComponentRef<typeof View> | null = null;
         const estaCambiando = idActividadCambiandoEstado === a.id;
 
         return (
@@ -268,7 +268,7 @@ export const ActividadesTabla: React.FC<ActividadesTablaProps> = ({
       anchoMinimo: 70,
       alineacion: 'center',
       render: (a: ActividadItem) => {
-        let botonRef: View | null = null;
+        let botonRef: React.ComponentRef<typeof View> | null = null;
         return (
           <Pressable
             ref={(ref) => {

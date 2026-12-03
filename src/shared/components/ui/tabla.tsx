@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { LayoutGrid, ListTree, ArrowRightLeft } from 'lucide-react-native';
 import { Palette } from '@/constants/theme';
+import { FilaDetalleModal, ModalDetalleRegistro } from './modal-detalle-registro';
 
 export interface ColumnaTabla<T> {
   id: string;
@@ -19,6 +20,7 @@ export interface ColumnaTabla<T> {
   flex?: number;
   anchoPorcentaje?: `${number}%`;
   alineacion?: 'left' | 'center' | 'right';
+  ocultarEnTarjetaMovil?: boolean;
   render: (item: T, index: number) => React.ReactNode;
 }
 
@@ -32,6 +34,7 @@ export interface TablaProps<T> {
   vistaInicialMovil?: 'tarjetas' | 'tabla';
   permitirCambioVistaMovil?: boolean;
   mostrarSelectorVistas?: boolean;
+  onPresionarFila?: (item: T) => void;
 }
 
 /**
@@ -48,10 +51,12 @@ export function Tabla<T>({
   vistaInicialMovil = 'tarjetas',
   permitirCambioVistaMovil = true,
   mostrarSelectorVistas = true,
+  onPresionarFila,
 }: TablaProps<T>) {
   const { width } = useWindowDimensions();
   const esMovil = width < 768;
   const [vistaMovil, setVistaMovil] = useState<'tarjetas' | 'tabla'>(vistaInicialMovil);
+  const [registroDetalle, setRegistroDetalle] = useState<{ item: T; index: number } | null>(null);
 
   // Identificar columnas especiales
   const colAcciones = columnas.find(
@@ -73,6 +78,10 @@ export function Tabla<T>({
   const columnasIntermedias = columnas.filter(
     (c) => c !== colPrincipal && c !== colSecundaria && c !== colAcciones && c !== colEstado,
   );
+  // En tarjetas móviles mostramos solo los campos esenciales (máx 2) para mantener la vista simple
+  const columnasTarjetasMovil = columnasIntermedias
+    .filter((c) => !c.ocultarEnTarjetaMovil)
+    .slice(0, 2);
 
   const renderSelectorVistas = (enTabla = false) => {
     if (!mostrarSelectorVistas || !permitirCambioVistaMovil) return null;
@@ -150,12 +159,28 @@ export function Tabla<T>({
         ) : datos.length > 0 ? (
           <View style={styles.listaTarjetasMovil}>
             {datos.map((item, index) => (
-              <View key={claveExtractor(item)} style={styles.tarjetaMovil1Col}>
+              <Pressable
+                key={claveExtractor(item)}
+                onPress={() =>
+                  onPresionarFila
+                    ? onPresionarFila(item)
+                    : setRegistroDetalle({ item, index })
+                }
+                style={({ pressed }) => [
+                  styles.tarjetaMovil1Col,
+                  pressed && { opacity: 0.92 },
+                ]}
+              >
                 {/* Cabecera: Identificador y Título a la izquierda, Estado y Acción a la derecha */}
                 <View style={styles.cabecera1Col}>
                   <View style={styles.identificadoresWrapper}>
                     <View style={styles.filaIdYNombre}>
-                      <View style={styles.cajaIdPrincipal}>
+                      <View
+                        style={[
+                          styles.cajaIdPrincipal,
+                          !colSecundaria && { flex: 1, minWidth: 0, flexShrink: 1 },
+                        ]}
+                      >
                         {colPrincipal.render(item, index)}
                       </View>
                       {colSecundaria && (
@@ -180,10 +205,10 @@ export function Tabla<T>({
                   </View>
                 </View>
 
-                {/* Línea de atributos y metadatos en formato horizontal fluido */}
-                {columnasIntermedias.length > 0 && (
+                {/* Línea de atributos esenciales en vista previa móvil */}
+                {columnasTarjetasMovil.length > 0 && (
                   <View style={styles.filaMetadatos1Col}>
-                    {columnasIntermedias.map((col, idx) => (
+                    {columnasTarjetasMovil.map((col, idx) => (
                       <View key={col.id} style={styles.itemMeta1Col}>
                         <Text style={styles.etiquetaMeta1Col}>
                           {col.encabezado}:
@@ -191,14 +216,14 @@ export function Tabla<T>({
                         <View style={styles.valorMeta1Col}>
                           {col.render(item, index)}
                         </View>
-                        {idx < columnasIntermedias.length - 1 && (
+                        {idx < columnasTarjetasMovil.length - 1 && (
                           <Text style={styles.separadorBullet}>·</Text>
                         )}
                       </View>
                     ))}
                   </View>
                 )}
-              </View>
+              </Pressable>
             ))}
           </View>
         ) : (
@@ -206,6 +231,34 @@ export function Tabla<T>({
             <Text style={styles.textoVacio}>{mensajeVacio}</Text>
           </View>
         )}
+
+        {/* Modal reutilizable con el detalle completo al pulsar la tarjeta */}
+        <ModalDetalleRegistro
+          visible={Boolean(registroDetalle)}
+          onCerrar={() => setRegistroDetalle(null)}
+          cabecera={
+            registroDetalle ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  {colPrincipal.render(registroDetalle.item, registroDetalle.index)}
+                  {colSecundaria && (
+                    <View style={{ marginTop: 4 }}>
+                      {colSecundaria.render(registroDetalle.item, registroDetalle.index)}
+                    </View>
+                  )}
+                </View>
+                {colEstado && colEstado.render(registroDetalle.item, registroDetalle.index)}
+              </View>
+            ) : null
+          }
+        >
+          {registroDetalle &&
+            columnasIntermedias.map((col) => (
+              <FilaDetalleModal key={`modal-col-${col.id}`} etiqueta={col.encabezado}>
+                {col.render(registroDetalle.item, registroDetalle.index)}
+              </FilaDetalleModal>
+            ))}
+        </ModalDetalleRegistro>
       </View>
     );
   }
