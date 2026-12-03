@@ -1,0 +1,41 @@
+name: Build Android APK (Sin Cola)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar dependencias
+        run: npm ci --legacy-peer-deps
+
+      - name: Configurar Expo y EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Compilar APK Release localmente en GitHub
+        run: eas build --platform android --profile production --local --non-interactive --output=agro-vision.apk
+
+      - name: Subir APK descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: agro-vision-apk
+          path: agro-vision.apk

@@ -12,7 +12,6 @@
     },
     "android": {
       "package": "com.agrovision.app",
-      "usesCleartextTraffic": true,
       "permissions": [
         "CAMERA",
         "ACCESS_FINE_LOCATION",
@@ -73,9 +72,9 @@
         "asyncRoutes": false
       },
       "eas": {
-        "projectId": "617c92fc-21b3-4a6c-a27c-611a6ee8b014"
+        "projectId": "a151d5c5-c241-44a1-a03c-5b846b363851"
       }
     },
-    "owner": "gustavoaanpc"
+    "owner": "gustavoaanpc2"
   }
 }
