@@ -231,13 +231,20 @@ export const ActividadesOperadorLista: React.FC<ActividadesOperadorListaProps> =
         const miZonaTexto = miAsignacion?.zonaTrabajo || zonaExtraida || 'Zona asignada en campo';
         const miRolTexto = miAsignacion?.rolEnActividad || rolExtraido || 'Operador de campo';
 
-        const miEstadoZona: 'PENDIENTE' | 'EN_PROGRESO' | 'COMPLETADA' = misTareas.length > 0
-          ? misTareasCompletadas
+        const miEstadoZona: 'PENDIENTE' | 'EN_PROGRESO' | 'COMPLETADA' =
+          estadoEfectivo === 'COMPLETADA'
             ? 'COMPLETADA'
-            : misTareasEnProgreso
-              ? 'EN_PROGRESO'
-              : 'PENDIENTE'
-          : miAsignacion?.estado || (estadoEfectivo === 'COMPLETADA' ? 'COMPLETADA' : 'PENDIENTE');
+            : misTareas.length > 0
+              ? misTareasCompletadas
+                ? 'COMPLETADA'
+                : misTareasEnProgreso
+                  ? 'EN_PROGRESO'
+                  : 'PENDIENTE'
+              : miAsignacion?.estado === 'COMPLETADA'
+                ? 'COMPLETADA'
+                : miAsignacion?.estado === 'EN_PROGRESO' || estadoEfectivo === 'EN_PROGRESO'
+                  ? 'EN_PROGRESO'
+                  : 'PENDIENTE';
 
         const infoLabor = obtenerInfoTipoLabor(act.tipo);
         const tieneTituloPersonalizado = Boolean(act.titulo && act.titulo.trim() !== act.codigo.trim());
@@ -430,41 +437,50 @@ export const ActividadesOperadorLista: React.FC<ActividadesOperadorListaProps> =
                 )
               )}
 
-              {/* AVANCE DE LA CUADRILLA */}
-              <View style={styles.cajaProgresoCuadrilla}>
-                <View style={styles.filaCabeceraProgreso}>
-                  <View style={styles.filaIconoTextoProgreso}>
-                    <Users size={13} color={Palette.forestGreen} />
-                    <Text style={styles.tituloProgresoCuadrilla}>Avance de Cuadrilla</Text>
+              {/* AVANCE DE ACTIVIDAD / TAREAS */}
+              {(() => {
+                const actividadCompletada =
+                  estadoEfectivo === 'COMPLETADA' || miEstadoZona === 'COMPLETADA';
+                const porcentajeActividad = tieneTareasEspecificas
+                  ? progresoTareas.porcentaje
+                  : actividadCompletada
+                    ? 100
+                    : estadoEfectivo === 'EN_PROGRESO' || miEstadoZona === 'EN_PROGRESO'
+                      ? 50
+                      : 0;
+                return (
+                  <View style={styles.cajaProgresoCuadrilla}>
+                    <View style={styles.filaCabeceraProgreso}>
+                      <View style={styles.filaIconoTextoProgreso}>
+                        <ListTodo size={13} color={Palette.forestGreen} />
+                        <Text style={styles.tituloProgresoCuadrilla}>
+                          {tieneTareasEspecificas ? 'Avance de Tareas' : 'Avance de Actividad'}
+                        </Text>
+                      </View>
+                      <Text style={styles.porcentajeProgresoCuadrilla}>
+                        {porcentajeActividad}%
+                      </Text>
+                    </View>
+
+                    <View style={styles.barraProgresoFondo}>
+                      <View
+                        style={[
+                          styles.barraProgresoRelleno,
+                          {
+                            width: `${Math.min(100, Math.max(0, porcentajeActividad))}%`,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    <Text style={styles.notaProgresoColaborativo} numberOfLines={1}>
+                      {tieneTareasEspecificas
+                        ? `${progresoTareas.tareasCompletadas} de ${progresoTareas.totalTareas} tarea(s) completada(s)`
+                        : `${actividadCompletada ? 1 : 0} de 1 actividad completada`}
+                    </Text>
                   </View>
-                  <Text style={styles.porcentajeProgresoCuadrilla}>
-                    {tieneTareasEspecificas ? progresoTareas.porcentaje : progresoCuadrilla.porcentaje}%
-                  </Text>
-                </View>
-
-                <View style={styles.barraProgresoFondo}>
-                  <View
-                    style={[
-                      styles.barraProgresoRelleno,
-                      {
-                        width: `${Math.min(
-                          100,
-                          Math.max(
-                            0,
-                            tieneTareasEspecificas ? progresoTareas.porcentaje : progresoCuadrilla.porcentaje,
-                          ),
-                        )}%`,
-                      },
-                    ]}
-                  />
-                </View>
-
-                <Text style={styles.notaProgresoColaborativo} numberOfLines={1}>
-                  {tieneTareasEspecificas
-                    ? `${progresoTareas.tareasCompletadas} de ${progresoTareas.totalTareas} tareas completadas`
-                    : `${progresoCuadrilla.zonasCompletadas} de ${progresoCuadrilla.totalZonas} operarios completaron su zona`}
-                </Text>
-              </View>
+                );
+              })()}
 
               {/* Metadatos: Fecha, Insumos, Operarios, Alertas */}
               <View style={styles.filaMetas}>

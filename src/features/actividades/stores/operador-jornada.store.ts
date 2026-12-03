@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TipoActividadTipo } from '../types/actividad.types';
 
 export type EstadoTareaOperador = 'PENDIENTE' | 'EN_PROGRESO' | 'COMPLETADA';
@@ -195,21 +197,25 @@ const SUBTAREAS_PREDETERMINADAS: Record<string, string[]> = {
 };
 
 const storageSeguro = {
-  getItem: (name: string): string | null => {
-    if (typeof window !== 'undefined' && window.localStorage) {
+  getItem: async (name: string): Promise<string | null> => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
       return window.localStorage.getItem(name);
     }
-    return null;
+    return AsyncStorage.getItem(name);
   },
-  setItem: (name: string, value: string): void => {
-    if (typeof window !== 'undefined' && window.localStorage) {
+  setItem: async (name: string, value: string): Promise<void> => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(name, value);
+      return;
     }
+    await AsyncStorage.setItem(name, value);
   },
-  removeItem: (name: string): void => {
-    if (typeof window !== 'undefined' && window.localStorage) {
+  removeItem: async (name: string): Promise<void> => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.removeItem(name);
+      return;
     }
+    await AsyncStorage.removeItem(name);
   },
 };
 
@@ -511,6 +517,7 @@ export const useOperadorJornadaStore = create<OperadorJornadaState>()(
           const actuales = state.zonasTrabajadoresPorActividad[actividadId] || [];
           const actualizadas = actuales.map((z) => {
             if (z.usuarioId !== usuarioId) return z;
+            if (z.estado === 'COMPLETADA' || z.estado === 'EN_PROGRESO') return z;
             return {
               ...z,
               estado: 'EN_PROGRESO' as const,

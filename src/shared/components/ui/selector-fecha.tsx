@@ -6,6 +6,7 @@ import {
   Modal,
   StyleSheet,
   Platform,
+  ScrollView,
 } from 'react-native';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X, Check, Lock } from 'lucide-react-native';
 import { Palette } from '@/constants/theme';
@@ -88,11 +89,21 @@ export const SelectorFecha: React.FC<SelectorFechaProps> = ({
 
   const [mesActual, setMesActual] = useState(fechaReferencia.getMonth());
   const [anioActual, setAnioActual] = useState(fechaReferencia.getFullYear());
+  const [modoVista, setModoVista] = useState<'dias' | 'meses' | 'anios'>('dias');
+
+  const aniosDisponibles = useMemo(() => {
+    const lista: number[] = [];
+    for (let y = 2035; y >= 1930; y--) {
+      lista.push(y);
+    }
+    return lista;
+  }, []);
 
   const abrirModal = () => {
     if (deshabilitado) return;
     setMesActual(fechaReferencia.getMonth());
     setAnioActual(fechaReferencia.getFullYear());
+    setModoVista('dias');
     setModalVisible(true);
   };
 
@@ -163,22 +174,6 @@ export const SelectorFecha: React.FC<SelectorFechaProps> = ({
     setModalVisible(false);
   };
 
-  const seleccionarHoy = () => {
-    const h = hoyStr();
-    onChange(h);
-    setModalVisible(false);
-  };
-
-  const seleccionarManana = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    const anio = d.getFullYear();
-    const mes = String(d.getMonth() + 1).padStart(2, '0');
-    const dia = String(d.getDate()).padStart(2, '0');
-    onChange(`${anio}-${mes}-${dia}`);
-    setModalVisible(false);
-  };
-
   const textoMostrar = valor ? formatearFechaLegible(valor) : placeholder;
 
   return (
@@ -227,84 +222,164 @@ export const SelectorFecha: React.FC<SelectorFechaProps> = ({
               </Pressable>
             </View>
 
-            {/* Selector de Mes y Año con navegación */}
+            {/* Selector de Mes y Año con navegación rápida */}
             <View style={styles.navegadorMes}>
-              <Pressable
-                onPress={() => cambiarMes(-1)}
-                style={styles.botonNavMes}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <ChevronLeft size={20} color="#374151" />
-              </Pressable>
-
-              <Text style={styles.textoMesAnio}>
-                {NOMBRES_MESES[mesActual]} {anioActual}
-              </Text>
-
-              <Pressable
-                onPress={() => cambiarMes(1)}
-                style={styles.botonNavMes}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <ChevronRight size={20} color="#374151" />
-              </Pressable>
-            </View>
-
-            {/* Días de la semana */}
-            <View style={styles.filaDiasSemana}>
-              {DIAS_SEMANA.map((d, idx) => (
-                <Text
-                  key={d}
-                  style={[styles.celdaCabeceraSemana, (idx === 0 || idx === 6) && styles.celdaFinSemana]}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Pressable
+                  onPress={() => setAnioActual((a) => Math.max(1920, a - 1))}
+                  style={styles.botonNavMes}
+                  hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
                 >
-                  {d}
-                </Text>
-              ))}
-            </View>
+                  <Text style={styles.textoNavAnio}>«</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => cambiarMes(-1)}
+                  style={styles.botonNavMes}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <ChevronLeft size={20} color="#374151" />
+                </Pressable>
+              </View>
 
-            {/* Grilla mensual interactiva */}
-            <View style={styles.grillaDias}>
-              {diasGrilla.map((celda, i) => {
-                const mesStr = String(celda.mes + 1).padStart(2, '0');
-                const diaStr = String(celda.dia).padStart(2, '0');
-                const celdaStr = `${celda.anio}-${mesStr}-${diaStr}`;
-                const esSeleccionado = valor === celdaStr;
-                const esHoy = hoyStr() === celdaStr;
-
-                return (
-                  <Pressable
-                    key={`${celda.anio}-${celda.mes}-${celda.dia}-${i}`}
-                    onPress={() => seleccionarDia(celda.dia, celda.mes, celda.anio)}
+              <View style={styles.selectorMesAnioCentro}>
+                <Pressable
+                  onPress={() => setModoVista((v) => (v === 'meses' ? 'dias' : 'meses'))}
+                  style={[styles.pildoraMesAnio, modoVista === 'meses' && styles.pildoraMesAnioActiva]}
+                >
+                  <Text
                     style={[
-                      styles.celdaDia,
-                      esSeleccionado && styles.celdaDiaSeleccionado,
-                      esHoy && !esSeleccionado && styles.celdaDiaHoy,
+                      styles.textoMesAnio,
+                      modoVista === 'meses' && styles.textoPildoraActiva,
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.textoDia,
-                        !celda.esMesActual && styles.textoDiaFueraMes,
-                        esSeleccionado && styles.textoDiaSeleccionado,
-                        esHoy && !esSeleccionado && styles.textoDiaHoy,
-                      ]}
-                    >
-                      {celda.dia}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                    {NOMBRES_MESES[mesActual]}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setModoVista((v) => (v === 'anios' ? 'dias' : 'anios'))}
+                  style={[styles.pildoraMesAnio, modoVista === 'anios' && styles.pildoraMesAnioActiva]}
+                >
+                  <Text
+                    style={[
+                      styles.textoMesAnio,
+                      modoVista === 'anios' && styles.textoPildoraActiva,
+                    ]}
+                  >
+                    {anioActual}
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Pressable
+                  onPress={() => cambiarMes(1)}
+                  style={styles.botonNavMes}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <ChevronRight size={20} color="#374151" />
+                </Pressable>
+                <Pressable
+                  onPress={() => setAnioActual((a) => a + 1)}
+                  style={styles.botonNavMes}
+                  hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                >
+                  <Text style={styles.textoNavAnio}>»</Text>
+                </Pressable>
+              </View>
             </View>
 
-            {/* Atajos rápidos en la base del calendario */}
-            <View style={styles.pieAtajos}>
-              <Pressable onPress={seleccionarHoy} style={styles.botonAtajo}>
-                <Text style={styles.textoAtajo}>📅 Hoy</Text>
-              </Pressable>
-              <Pressable onPress={seleccionarManana} style={styles.botonAtajo}>
-                <Text style={styles.textoAtajo}>🌅 Mañana</Text>
-              </Pressable>
-              {valor ? (
+            {modoVista === 'meses' ? (
+              <View style={styles.grillaMesesAnios}>
+                {NOMBRES_MESES.map((nombreMes, idx) => {
+                  const activo = idx === mesActual;
+                  return (
+                    <Pressable
+                      key={nombreMes}
+                      onPress={() => {
+                        setMesActual(idx);
+                        setModoVista('dias');
+                      }}
+                      style={[styles.celdaMesAnio, activo && styles.celdaMesAnioActiva]}
+                    >
+                      <Text style={[styles.textoMesAnioItem, activo && styles.textoMesAnioItemActivo]}>
+                        {nombreMes.slice(0, 3)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : modoVista === 'anios' ? (
+              <ScrollView style={styles.scrollAnios} contentContainerStyle={styles.grillaMesesAnios}>
+                {aniosDisponibles.map((anioItem) => {
+                  const activo = anioItem === anioActual;
+                  return (
+                    <Pressable
+                      key={anioItem}
+                      onPress={() => {
+                        setAnioActual(anioItem);
+                        setModoVista('dias');
+                      }}
+                      style={[styles.celdaMesAnio, activo && styles.celdaMesAnioActiva]}
+                    >
+                      <Text style={[styles.textoMesAnioItem, activo && styles.textoMesAnioItemActivo]}>
+                        {anioItem}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : (
+              <>
+                {/* Días de la semana */}
+                <View style={styles.filaDiasSemana}>
+                  {DIAS_SEMANA.map((d, idx) => (
+                    <Text
+                      key={d}
+                      style={[styles.celdaCabeceraSemana, (idx === 0 || idx === 6) && styles.celdaFinSemana]}
+                    >
+                      {d}
+                    </Text>
+                  ))}
+                </View>
+
+                {/* Grilla mensual interactiva */}
+                <View style={styles.grillaDias}>
+                  {diasGrilla.map((celda, i) => {
+                    const mesStr = String(celda.mes + 1).padStart(2, '0');
+                    const diaStr = String(celda.dia).padStart(2, '0');
+                    const celdaStr = `${celda.anio}-${mesStr}-${diaStr}`;
+                    const esSeleccionado = valor === celdaStr;
+                    const esHoy = hoyStr() === celdaStr;
+
+                    return (
+                      <Pressable
+                        key={`${celda.anio}-${celda.mes}-${celda.dia}-${i}`}
+                        onPress={() => seleccionarDia(celda.dia, celda.mes, celda.anio)}
+                        style={[
+                          styles.celdaDia,
+                          esSeleccionado && styles.celdaDiaSeleccionado,
+                          esHoy && !esSeleccionado && styles.celdaDiaHoy,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.textoDia,
+                            !celda.esMesActual && styles.textoDiaFueraMes,
+                            esSeleccionado && styles.textoDiaSeleccionado,
+                            esHoy && !esSeleccionado && styles.textoDiaHoy,
+                          ]}
+                        >
+                          {celda.dia}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </>
+            )}
+
+            {valor ? (
+              <View style={styles.pieAtajos}>
                 <Pressable
                   onPress={() => {
                     onChange('');
@@ -314,8 +389,8 @@ export const SelectorFecha: React.FC<SelectorFechaProps> = ({
                 >
                   <Text style={styles.textoAtajoLimpiar}>Limpiar</Text>
                 </Pressable>
-              ) : null}
-            </View>
+              </View>
+            ) : null}
           </Pressable>
         </Pressable>
       </Modal>
@@ -425,18 +500,73 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#F3F4F6',
   },
+  textoNavAnio: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#374151',
+    paddingHorizontal: 4,
+    lineHeight: 20,
+  },
   textoMesAnio: {
     fontSize: 15,
     fontWeight: '700',
     color: '#1F2937',
   },
+  selectorMesAnioCentro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  pildoraMesAnio: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: '#F3F4F6',
+  },
+  pildoraMesAnioActiva: {
+    backgroundColor: Palette.forestGreen,
+  },
+  textoPildoraActiva: {
+    color: '#FFFFFF',
+  },
+  scrollAnios: {
+    maxHeight: 230,
+  },
+  grillaMesesAnios: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingVertical: 6,
+  },
+  celdaMesAnio: {
+    width: '30%',
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+  },
+  celdaMesAnioActiva: {
+    backgroundColor: Palette.forestGreen,
+    borderColor: Palette.forestGreen,
+  },
+  textoMesAnioItem: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#1F2937',
+  },
+  textoMesAnioItemActivo: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
   filaDiasSemana: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
     marginBottom: 8,
   },
   celdaCabeceraSemana: {
-    width: 38,
+    width: '14.28%',
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '600',
@@ -448,14 +578,13 @@ const styles = StyleSheet.create({
   grillaDias: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-around',
   },
   celdaDia: {
-    width: 38,
+    width: '14.28%',
     height: 38,
     justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: 3,
+    marginVertical: 2,
     borderRadius: 19,
   },
   celdaDiaSeleccionado: {

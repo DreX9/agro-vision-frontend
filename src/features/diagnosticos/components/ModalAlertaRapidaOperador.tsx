@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useFocusEffect } from 'expo-router';
 import {
   AlertTriangle,
   MapPin,
@@ -83,6 +84,18 @@ export function ModalAlertaRapidaOperador({
   const streamRef = useRef<MediaStream | null>(null);
   const cameraAndroidRef = useRef<CameraView | null>(null);
   const animacionLaser = useRef(new Animated.Value(0)).current;
+  const [isFocused, setIsFocused] = useState(true);
+  const puedeUsarCamaraRef = useRef(false);
+  puedeUsarCamaraRef.current = visible && isFocused;
+
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => {
+        setIsFocused(false);
+      };
+    }, []),
+  );
 
   // Resultado de la IA
   const [diagnosticoIa, setDiagnosticoIa] = useState<DiagnosticoRespuesta | null>(null);
@@ -176,7 +189,11 @@ export function ModalAlertaRapidaOperador({
           audio: false,
         });
 
-        if (stream && videoWebRef.current) {
+        if (stream) {
+          if (!puedeUsarCamaraRef.current || !videoWebRef.current) {
+            stream.getTracks().forEach((track) => track.stop());
+            return;
+          }
           streamRef.current = stream;
           videoWebRef.current.removeAttribute('src');
           videoWebRef.current.srcObject = stream;
@@ -198,14 +215,17 @@ export function ModalAlertaRapidaOperador({
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
+    if (Platform.OS === 'web' && videoWebRef.current) {
+      videoWebRef.current.srcObject = null;
+    }
     setCamaraWebActiva(false);
   }, []);
 
-  // Ciclo de vida al abrir o cerrar el modal (depende únicamente del estado de visibilidad)
+  // Ciclo de vida al abrir/cerrar el modal o cambiar de pantalla
   useEffect(() => {
     let timeoutWeb: ReturnType<typeof setTimeout> | null = null;
 
-    if (visible) {
+    if (visible && isFocused) {
       setAlertaEnviadaConExito(false);
       setCodigoGenerado('');
       setImagenPreviewUrl(null);
@@ -219,7 +239,9 @@ export function ModalAlertaRapidaOperador({
 
       if (Platform.OS === 'web') {
         timeoutWeb = setTimeout(() => {
-          iniciarCamaraWeb();
+          if (puedeUsarCamaraRef.current) {
+            iniciarCamaraWeb();
+          }
         }, 150);
       }
     } else {
@@ -230,7 +252,7 @@ export function ModalAlertaRapidaOperador({
       if (timeoutWeb) clearTimeout(timeoutWeb);
       detenerCamaraWeb();
     };
-  }, [visible, cargarGpsSegundoPlano, iniciarCamaraWeb, detenerCamaraWeb]);
+  }, [visible, isFocused, cargarGpsSegundoPlano, iniciarCamaraWeb, detenerCamaraWeb]);
 
   /**
    * @description Envía el frame capturado al motor de IA para pre-evaluación fitosanitaria.
@@ -553,8 +575,10 @@ export function ModalAlertaRapidaOperador({
                       loop
                       style={styles.videoWeb}
                     />
+                  ) : permisoAndroid?.granted && visible && isFocused ? (
+                    <CameraView ref={cameraAndroidRef} active={visible && isFocused} facing="back" style={StyleSheet.absoluteFill} />
                   ) : permisoAndroid?.granted ? (
-                    <CameraView ref={cameraAndroidRef} facing="back" style={StyleSheet.absoluteFill} />
+                    <View style={styles.cajaPermisoAndroid} />
                   ) : (
                     <View style={styles.cajaPermisoAndroid}>
                       <Camera size={40} color="#10B981" />

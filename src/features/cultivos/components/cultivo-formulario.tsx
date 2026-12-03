@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, X, Check } from 'lucide-react-native';
 import { Palette } from '@/constants/theme';
 import { Boton, Input } from '@/shared/components/ui';
+import { soloLetras, soloTextoSeguro } from '@/shared/utils/validaciones-input';
 import { cultivoSchema, type CultivoFormValores } from '../schemas/cultivo.schema';
 
 const COLORES_PREDETERMINADOS = [
@@ -86,7 +87,8 @@ export const CultivoFormulario: React.FC<CultivoFormularioProps> = ({
               label="Nombre Común del Cultivo *"
               placeholder="Ej. Arándano, Palto, Espárrago, Vid"
               value={value}
-              onChangeText={onChange}
+              maxLength={100}
+              onChangeText={(texto) => onChange(soloLetras(texto))}
               error={errors.nombre?.message}
             />
           )}
@@ -100,7 +102,8 @@ export const CultivoFormulario: React.FC<CultivoFormularioProps> = ({
               label="Nombre Científico (Opcional)"
               placeholder="Ej. Vaccinium corymbosum, Persea americana"
               value={value || ''}
-              onChangeText={onChange}
+              maxLength={150}
+              onChangeText={(texto) => onChange(soloTextoSeguro(texto))}
               error={errors.nombreCientifico?.message}
             />
           )}
@@ -118,7 +121,8 @@ export const CultivoFormulario: React.FC<CultivoFormularioProps> = ({
             <Input
               placeholder="Escriba variedad (ej. Biloxi, Hass, etc.)"
               value={nuevaVariedad}
-              onChangeText={setNuevaVariedad}
+              maxLength={80}
+              onChangeText={(texto) => setNuevaVariedad(soloTextoSeguro(texto))}
               onSubmitEditing={agregarVariedad}
             />
           </View>
@@ -181,7 +185,7 @@ export const CultivoFormulario: React.FC<CultivoFormularioProps> = ({
         <Boton
           titulo={modo === 'crear' ? 'Registrar Cultivo' : 'Guardar Cambios'}
           variante="primario"
-          onPress={handleSubmit(onSubmit)}
+          onPress={() => handleSubmit(onSubmit)()}
           cargando={guardando}
         />
       </View>

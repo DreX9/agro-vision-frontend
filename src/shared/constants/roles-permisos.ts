@@ -103,6 +103,11 @@ export function tienePermisoRuta(rol: string | undefined | null, ruta: string): 
   // Normalizar la ruta eliminando query params y barras finales redundantes
   const rutaLimpia = (ruta.split('?')[0] || '/').replace(/\/+$/, '') || '/';
 
+  // Todos los usuarios autenticados tienen acceso a Mi Cuenta
+  if (rutaLimpia === '/mi-cuenta') {
+    return true;
+  }
+
   // Restricción explícita: El registro de nuevas parcelas es exclusivo del Administrador
   if (rutaLimpia === '/parcelas/nuevo' && rolNormalizado !== 'ADMINISTRADOR') {
     return false;

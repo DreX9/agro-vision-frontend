@@ -14,14 +14,16 @@ import {
   ArrowRight,
   Sparkles,
   Wrench,
+  ChevronRight,
 } from 'lucide-react-native';
 import { obtenerHerramientasRequeridas } from '../utils/herramientas-catalogo';
 import { Palette } from '@/constants/theme';
 import { Card } from '@/shared/components/ui/card';
 import { Badge, VarianteBadge } from '@/shared/components/ui/badge';
 import { Paginacion } from '@/shared/components/ui/paginacion';
+import { ModalDetalleRegistro } from '@/shared/components/ui/modal-detalle-registro';
 import { useDiagnosticosQuery } from '../api/diagnostico.api';
-import { EstadoSaludFoliar } from '../types/diagnostico.types';
+import { DiagnosticoCampoItem, EstadoSaludFoliar } from '../types/diagnostico.types';
 import { abrirGoogleMaps } from '../utils/geolocalizacion';
 
 export interface HistorialDiagnosticosCampoProps {
@@ -42,6 +44,7 @@ export const HistorialDiagnosticosCampo: React.FC<HistorialDiagnosticosCampoProp
   const [filtroAlerta, setFiltroAlerta] = useState<FiltroAlertaTipo>('TODOS');
   const [pagina, setPagina] = useState<number>(1);
   const [limitePorPagina, setLimitePorPagina] = useState<number>(modoCompacto ? Math.min(limite, 3) : limite);
+  const [diagnosticoSeleccionado, setDiagnosticoSeleccionado] = useState<DiagnosticoCampoItem | null>(null);
 
   // Reiniciar a la página 1 cuando cambie la parcela seleccionada
   React.useEffect(() => {
@@ -251,28 +254,29 @@ export const HistorialDiagnosticosCampo: React.FC<HistorialDiagnosticosCampoProp
           {diagnosticos.map((item) => {
             const config = obtenerConfigEstado(item.estadoGeneral);
             return (
-              <View
+              <Pressable
                 key={item.id}
-                style={[
+                onPress={() => setDiagnosticoSeleccionado(item)}
+                style={({ pressed }) => [
                   styles.tarjetaItem,
                   item.esAlerta ? styles.tarjetaItemAlerta : styles.tarjetaItemNormal,
+                  pressed && styles.presionado,
                 ]}
               >
-                {/* Cabecera del Item con Código y Clasificación */}
+                {/* Cabecera compacta: Código, Nivel de Alerta y Estado */}
                 <View style={styles.cabeceraItem}>
                   <View style={styles.filaCodigo}>
                     <Text style={styles.codigoItem}>{item.codigo}</Text>
 
-                    {/* Badge de Alerta vs Normal */}
                     {item.esAlerta ? (
                       <Badge
-                        texto="ALERTA FITOSANITARIA"
+                        texto="ALERTA"
                         variante="peligro"
                         icono={<AlertTriangle size={12} color="#DC2626" />}
                       />
                     ) : (
                       <Badge
-                        texto="CONDICIÓN NORMAL"
+                        texto="NORMAL"
                         variante="exito"
                         icono={<ShieldCheck size={12} color="#059669" />}
                       />
@@ -286,40 +290,28 @@ export const HistorialDiagnosticosCampo: React.FC<HistorialDiagnosticosCampoProp
                   </View>
 
                   <View style={styles.filaFecha}>
-                    <Calendar size={13} color="#64748B" />
+                    <Calendar size={12} color="#64748B" />
                     <Text style={styles.textoFecha}>{formatearFecha(item.createdAt)}</Text>
                   </View>
                 </View>
 
-                {/* Cuerpo del Item con Ubicación, GPS y Métricas */}
+                {/* Resumen esencial: Lugar, Salud y Plagas */}
                 <View style={styles.cuerpoItem}>
                   <View style={styles.columnaDetalle}>
                     <View style={styles.filaIconoTexto}>
                       <MapPin size={14} color={Palette.forestGreen} />
-                      <Text style={styles.textoUbicacion}>
+                      <Text style={styles.textoUbicacion} numberOfLines={2}>
                         {item.parcelaNombre || 'Parcela'}
                         {item.sectorNombre ? ` > ${item.sectorNombre}` : ''}
                         {item.cultivoNombre ? ` (${item.cultivoNombre})` : ''}
                       </Text>
-                    </View>
-                    <View style={styles.filaCoordenadasHistorial}>
-                      <Text style={styles.textoCoordenadas}>
-                        GPS: {Number(item.latitud).toFixed(6)}°, {Number(item.longitud).toFixed(6)}°
-                      </Text>
-                      <Pressable
-                        onPress={() => abrirGoogleMaps(Number(item.latitud), Number(item.longitud))}
-                        style={({ pressed }) => [styles.botonMapsItem, pressed && styles.presionado]}
-                      >
-                        <ExternalLink size={11} color="#0284C7" />
-                        <Text style={styles.textoBotonMapsItem}>Ver en Maps</Text>
-                      </Pressable>
                     </View>
                   </View>
 
                   <View style={styles.columnaMetricas}>
                     <Text style={styles.etiquetaMetrica}>Salud: {item.saludPorcentaje}%</Text>
                     <View style={styles.filaPlagas}>
-                      <Bug size={14} color={item.totalPlagasDetectadas > 0 ? '#DC2626' : '#059669'} />
+                      <Bug size={13} color={item.totalPlagasDetectadas > 0 ? '#DC2626' : '#059669'} />
                       <Text
                         style={[
                           styles.textoPlagas,
@@ -328,102 +320,13 @@ export const HistorialDiagnosticosCampo: React.FC<HistorialDiagnosticosCampoProp
                       >
                         {item.totalPlagasDetectadas === 0
                           ? 'Sin plagas'
-                          : `${item.totalPlagasDetectadas} plaga(s) detectada(s)`}
+                          : `${item.totalPlagasDetectadas} plaga(s)`}
                       </Text>
+                      <ChevronRight size={14} color="#64748B" />
                     </View>
                   </View>
                 </View>
-
-                {/* Detecciones específicas si existen */}
-                {Array.isArray(item.detecciones) && item.detecciones.length > 0 && (
-                  <View style={styles.filaDeteccionesChips}>
-                    {item.detecciones.map((det: any, idx: number) => (
-                      <View key={`hist-det-${idx}`} style={styles.chipDeteccionHistorial}>
-                        <Text style={styles.textoChipDeteccionHistorial}>
-                          {det.clase ? String(det.clase).replace(/_/g, ' ') : 'Detección'}
-                          {det.confianza ? ` (${Math.round(det.confianza * 100)}%)` : ''}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-
-                {/* Recomendaciones Agronómicas IA asociadas */}
-                {Array.isArray(item.recomendaciones) && item.recomendaciones.length > 0 && (
-                  <View style={styles.seccionRecomendacionesItem}>
-                    <View style={styles.filaTituloRecomendacionItem}>
-                      <Sparkles size={13} color={Palette.forestGreen} />
-                      <Text style={styles.tituloRecomendacionItem}>
-                        Recomendaciones Agronómicas IA:
-                      </Text>
-                    </View>
-                    {item.recomendaciones.map((rec: string, rIdx: number) => (
-                      <View key={`hist-rec-${rIdx}`} style={styles.filaRecomendacionPunto}>
-                        <Text style={styles.puntoRecomendacion}>💡</Text>
-                        <Text style={styles.textoRecomendacionItem}>{rec}</Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-
-                {/* Observaciones adicionales si fueron registradas */}
-                {Boolean(item.observaciones) && (
-                  <View style={styles.cajaObservacionesHistorial}>
-                    <Text style={styles.textoObservacionesHistorial}>
-                      📝 Nota de campo: {item.observaciones}
-                    </Text>
-                  </View>
-                )}
-
-                {/* Herramientas e Insumos Sugeridos para Erradicación (Tags) */}
-                {(() => {
-                  const herramientas = obtenerHerramientasRequeridas(
-                    item.detecciones || [],
-                    (item as any).herramientas,
-                  );
-                  if (!herramientas || herramientas.length === 0) return null;
-                  return (
-                    <View style={styles.seccionHerramientasItem}>
-                      <View style={styles.filaTituloHerramientas}>
-                        <Wrench size={12} color="#0284C7" />
-                        <Text style={styles.tituloHerramientas}>
-                          Herramientas e Insumos Sugeridos:
-                        </Text>
-                      </View>
-                      <View style={styles.contenedorTagsHerramientas}>
-                        {herramientas.map((h, hIdx) => {
-                          const esFitosanitario = h.categoria === 'FITOSANITARIO';
-                          const esEpp = h.categoria === 'EPP';
-                          const esManejo = h.categoria === 'MANEJO';
-                          return (
-                            <View
-                              key={`hist-h-${hIdx}`}
-                              style={[
-                                styles.tagHerramienta,
-                                esFitosanitario && styles.tagFitosanitario,
-                                esEpp && styles.tagEpp,
-                                esManejo && styles.tagManejo,
-                              ]}
-                            >
-                              <Text style={styles.iconoTagHerramienta}>{h.icono}</Text>
-                              <Text
-                                style={[
-                                  styles.textoTagHerramienta,
-                                  esFitosanitario && styles.textoTagFitosanitario,
-                                  esEpp && styles.textoTagEpp,
-                                  esManejo && styles.textoTagManejo,
-                                ]}
-                              >
-                                {h.nombre}
-                              </Text>
-                            </View>
-                          );
-                        })}
-                      </View>
-                    </View>
-                  );
-                })()}
-              </View>
+              </Pressable>
             );
           })}
         </View>
@@ -459,6 +362,204 @@ export const HistorialDiagnosticosCampo: React.FC<HistorialDiagnosticosCampoProp
           <ArrowRight size={15} color={Palette.forestGreen} />
         </Pressable>
       )}
+
+      {/* Modal reutilizable con el detalle completo al pulsar un diagnóstico */}
+      <ModalDetalleRegistro
+        visible={Boolean(diagnosticoSeleccionado)}
+        onCerrar={() => setDiagnosticoSeleccionado(null)}
+        cabecera={
+          diagnosticoSeleccionado ? (
+            <View style={styles.filaCodigo}>
+              <Text style={styles.codigoItem}>{diagnosticoSeleccionado.codigo}</Text>
+              {diagnosticoSeleccionado.esAlerta ? (
+                <Badge
+                  texto="ALERTA FITOSANITARIA"
+                  variante="peligro"
+                  icono={<AlertTriangle size={12} color="#DC2626" />}
+                />
+              ) : (
+                <Badge
+                  texto="CONDICIÓN NORMAL"
+                  variante="exito"
+                  icono={<ShieldCheck size={12} color="#059669" />}
+                />
+              )}
+              {(() => {
+                const configModal = obtenerConfigEstado(diagnosticoSeleccionado.estadoGeneral);
+                return (
+                  <Badge
+                    texto={diagnosticoSeleccionado.estadoGeneral}
+                    variante={configModal.variante}
+                    icono={configModal.icono}
+                  />
+                );
+              })()}
+            </View>
+          ) : null
+        }
+      >
+        {diagnosticoSeleccionado && (() => {
+          const herramientas = obtenerHerramientasRequeridas(
+            diagnosticoSeleccionado.detecciones || [],
+            (diagnosticoSeleccionado as any).herramientas,
+          );
+          return (
+            <>
+              <View style={styles.filaFecha}>
+                <Calendar size={13} color="#64748B" />
+                <Text style={styles.textoFecha}>
+                  {formatearFecha(diagnosticoSeleccionado.createdAt)}
+                </Text>
+              </View>
+
+              <View style={styles.cuerpoItem}>
+                <View style={styles.columnaDetalle}>
+                  <View style={styles.filaIconoTexto}>
+                    <MapPin size={14} color={Palette.forestGreen} />
+                    <Text style={styles.textoUbicacion}>
+                      {diagnosticoSeleccionado.parcelaNombre || 'Parcela'}
+                      {diagnosticoSeleccionado.sectorNombre
+                        ? ` > ${diagnosticoSeleccionado.sectorNombre}`
+                        : ''}
+                      {diagnosticoSeleccionado.cultivoNombre
+                        ? ` (${diagnosticoSeleccionado.cultivoNombre})`
+                        : ''}
+                    </Text>
+                  </View>
+                  <View style={styles.filaCoordenadasHistorial}>
+                    <Text style={styles.textoCoordenadas}>
+                      GPS: {Number(diagnosticoSeleccionado.latitud).toFixed(6)}°,{' '}
+                      {Number(diagnosticoSeleccionado.longitud).toFixed(6)}°
+                    </Text>
+                    <Pressable
+                      onPress={() =>
+                        abrirGoogleMaps(
+                          Number(diagnosticoSeleccionado.latitud),
+                          Number(diagnosticoSeleccionado.longitud),
+                        )
+                      }
+                      style={({ pressed }) => [styles.botonMapsItem, pressed && styles.presionado]}
+                    >
+                      <ExternalLink size={11} color="#0284C7" />
+                      <Text style={styles.textoBotonMapsItem}>Ver en Maps</Text>
+                    </Pressable>
+                  </View>
+                </View>
+
+                <View style={styles.columnaMetricas}>
+                  <Text style={styles.etiquetaMetrica}>
+                    Salud: {diagnosticoSeleccionado.saludPorcentaje}%
+                  </Text>
+                  <View style={styles.filaPlagas}>
+                    <Bug
+                      size={14}
+                      color={
+                        diagnosticoSeleccionado.totalPlagasDetectadas > 0
+                          ? '#DC2626'
+                          : '#059669'
+                      }
+                    />
+                    <Text
+                      style={[
+                        styles.textoPlagas,
+                        diagnosticoSeleccionado.totalPlagasDetectadas > 0 && {
+                          color: '#DC2626',
+                          fontWeight: '700',
+                        },
+                      ]}
+                    >
+                      {diagnosticoSeleccionado.totalPlagasDetectadas === 0
+                        ? 'Sin plagas'
+                        : `${diagnosticoSeleccionado.totalPlagasDetectadas} plaga(s) detectada(s)`}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              {Array.isArray(diagnosticoSeleccionado.detecciones) &&
+                diagnosticoSeleccionado.detecciones.length > 0 && (
+                  <View style={styles.filaDeteccionesChips}>
+                    {diagnosticoSeleccionado.detecciones.map((det: any, idx: number) => (
+                      <View key={`modal-det-${idx}`} style={styles.chipDeteccionHistorial}>
+                        <Text style={styles.textoChipDeteccionHistorial}>
+                          {det.clase ? String(det.clase).replace(/_/g, ' ') : 'Detección'}
+                          {det.confianza ? ` (${Math.round(det.confianza * 100)}%)` : ''}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+              {Array.isArray(diagnosticoSeleccionado.recomendaciones) &&
+                diagnosticoSeleccionado.recomendaciones.length > 0 && (
+                  <View style={styles.seccionRecomendacionesItem}>
+                    <View style={styles.filaTituloRecomendacionItem}>
+                      <Sparkles size={13} color={Palette.forestGreen} />
+                      <Text style={styles.tituloRecomendacionItem}>
+                        Recomendaciones Agronómicas IA:
+                      </Text>
+                    </View>
+                    {diagnosticoSeleccionado.recomendaciones.map((rec: string, rIdx: number) => (
+                      <View key={`modal-rec-${rIdx}`} style={styles.filaRecomendacionPunto}>
+                        <Text style={styles.puntoRecomendacion}>💡</Text>
+                        <Text style={styles.textoRecomendacionItem}>{rec}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+              {Boolean(diagnosticoSeleccionado.observaciones) && (
+                <View style={styles.cajaObservacionesHistorial}>
+                  <Text style={styles.textoObservacionesHistorial}>
+                    📝 Nota de campo: {diagnosticoSeleccionado.observaciones}
+                  </Text>
+                </View>
+              )}
+
+              {herramientas && herramientas.length > 0 && (
+                <View style={styles.seccionHerramientasItem}>
+                  <View style={styles.filaTituloHerramientas}>
+                    <Wrench size={12} color="#0284C7" />
+                    <Text style={styles.tituloHerramientas}>
+                      Herramientas e Insumos Sugeridos:
+                    </Text>
+                  </View>
+                  <View style={styles.contenedorTagsHerramientas}>
+                    {herramientas.map((h, hIdx) => {
+                      const esFitosanitario = h.categoria === 'FITOSANITARIO';
+                      const esEpp = h.categoria === 'EPP';
+                      const esManejo = h.categoria === 'MANEJO';
+                      return (
+                        <View
+                          key={`modal-h-${hIdx}`}
+                          style={[
+                            styles.tagHerramienta,
+                            esFitosanitario && styles.tagFitosanitario,
+                            esEpp && styles.tagEpp,
+                            esManejo && styles.tagManejo,
+                          ]}
+                        >
+                          <Text style={styles.iconoTagHerramienta}>{h.icono}</Text>
+                          <Text
+                            style={[
+                              styles.textoTagHerramienta,
+                              esFitosanitario && styles.textoTagFitosanitario,
+                              esEpp && styles.textoTagEpp,
+                              esManejo && styles.textoTagManejo,
+                            ]}
+                          >
+                            {h.nombre}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
+            </>
+          );
+        })()}
+      </ModalDetalleRegistro>
     </Card>
   );
 };

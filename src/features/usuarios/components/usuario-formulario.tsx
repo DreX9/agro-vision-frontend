@@ -4,14 +4,17 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle } from 'lucide-react-native';
 import { Palette } from '@/constants/theme';
-import { Boton, Input, Card } from '@/shared/components/ui';
+import { Boton, Input, Card, SelectorFecha } from '@/shared/components/ui';
+import {
+  soloLetras,
+  soloNumeros,
+} from '@/shared/utils/validaciones-input';
 import {
   crearUsuarioSchema,
   editarUsuarioSchema,
   UsuarioFormularioValores,
 } from '../schemas/crear-usuario.schema';
 import { RolUsuarioTipo, SexoUsuarioTipo, EspecialidadAgricolaTipo } from '../types/usuario.types';
-import { obtenerSiguienteCodigoApi } from '../api/usuarios.api';
 
 export interface UsuarioFormularioProps {
   modo?: 'creacion' | 'edicion';
@@ -112,21 +115,6 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
   const sexoSeleccionado = watch('sexo');
   const especialidadSeleccionada = watch('especialidad');
 
-  // Sugerir automáticamente correlativo según el rol (OP-001, AD-001, etc.) en modo creación
-  useEffect(() => {
-    if (!esEdicion && rolSeleccionado) {
-      const codigoActual = watch('codigoEmpleado');
-      const esCodigoVacioOAutogenerado = !codigoActual || /^(OP|AD|AG|SU)-\d{3}$/.test(codigoActual);
-      if (esCodigoVacioOAutogenerado) {
-        obtenerSiguienteCodigoApi(rolSeleccionado)
-          .then((codigoSugerido) => {
-            setValue('codigoEmpleado', codigoSugerido);
-          })
-          .catch(() => {});
-      }
-    }
-  }, [rolSeleccionado, esEdicion, setValue, watch]);
-
   return (
     <ScrollView
       style={styles.scroll}
@@ -154,7 +142,8 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
                   label="Nombres *"
                   placeholder="Ej. Juan Carlos"
                   value={value}
-                  onChangeText={onChange}
+                  maxLength={100}
+                  onChangeText={(texto) => onChange(soloLetras(texto))}
                   onBlur={onBlur}
                   error={errors.nombres?.message}
                 />
@@ -170,7 +159,8 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
                   label="Apellidos *"
                   placeholder="Ej. Pérez Gómez"
                   value={value}
-                  onChangeText={onChange}
+                  maxLength={100}
+                  onChangeText={(texto) => onChange(soloLetras(texto))}
                   onBlur={onBlur}
                   error={errors.apellidos?.message}
                 />
@@ -191,7 +181,8 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
                   keyboardType="email-address"
                   autoCapitalize="none"
                   value={value}
-                  onChangeText={onChange}
+                  maxLength={120}
+                  onChangeText={(texto) => onChange(texto.replace(/\s/g, ''))}
                   onBlur={onBlur}
                   error={errors.correo?.message}
                 />
@@ -199,21 +190,39 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
             />
           </View>
           <View style={styles.columnaGrid}>
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  label={esEdicion ? 'Nueva Contraseña (Opcional)' : 'Contraseña de Acceso *'}
-                  placeholder={esEdicion ? 'Dejar en blanco para conservar actual' : '••••••••'}
-                  esPassword
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  error={errors.password?.message}
-                />
-              )}
-            />
+            {esEdicion ? (
+              <Controller
+                control={control}
+                name="password"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    label="Nueva Contraseña (Opcional)"
+                    placeholder="Dejar en blanco para conservar actual"
+                    esPassword
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={errors.password?.message}
+                  />
+                )}
+              />
+            ) : (
+              <View
+                style={{
+                  padding: 12,
+                  borderRadius: 10,
+                  backgroundColor: '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                  marginBottom: 8,
+                }}
+              >
+                <Text style={styles.labelCampo}>Contraseña Inicial (Automática)</Text>
+                <Text style={{ fontSize: 12, color: Palette.textSecondary, lineHeight: 18 }}>
+                  Se generará automáticamente (1.ª letra del nombre + primer apellido + 3 primeros dígitos del DNI) y se mostrará al guardar.
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -269,13 +278,12 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
             <Controller
               control={control}
               name="fechaNacimiento"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
+              render={({ field: { onChange, value } }) => (
+                <SelectorFecha
                   label="Fecha de Nacimiento"
-                  placeholder="YYYY-MM-DD (Ej. 1992-05-15)"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
+                  placeholder="Seleccionar fecha de nacimiento"
+                  valor={value || ''}
+                  onChange={onChange}
                   error={errors.fechaNacimiento?.message}
                 />
               )}
@@ -288,10 +296,11 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
                   label="Teléfono"
-                  placeholder="+51 987654321"
+                  placeholder="987654321"
                   keyboardType="phone-pad"
                   value={value}
-                  onChangeText={onChange}
+                  maxLength={15}
+                  onChangeText={(texto) => onChange(soloNumeros(texto))}
                   onBlur={onBlur}
                   error={errors.telefono?.message}
                 />
@@ -326,7 +335,8 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
                   label="Departamento"
                   placeholder="Ica"
                   value={value}
-                  onChangeText={onChange}
+                  maxLength={80}
+                  onChangeText={(texto) => onChange(soloLetras(texto))}
                   onBlur={onBlur}
                   error={errors.departamento?.message}
                 />
@@ -335,45 +345,27 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
           </View>
         </View>
 
-        {/* Sección: Datos de Operación y Cuadrilla de Campo */}
-        <Text style={styles.seccionTitulo}>4. Datos de Campo, Especialidad y Cuadrilla</Text>
+        {/* Sección: Datos de Campo y Especialidad */}
+        <Text style={styles.seccionTitulo}>4. Datos de Campo y Especialidad</Text>
         <View style={styles.filaGrid}>
-          <View style={styles.columnaGrid}>
-            <Controller
-              control={control}
-              name="codigoEmpleado"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  label="Código de Empleado / Fotocheck"
-                  placeholder="Ej. OP-001"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  error={errors.codigoEmpleado?.message}
-                />
-              )}
-            />
-          </View>
           <View style={styles.columnaGrid}>
             <Controller
               control={control}
               name="numeroDocumento"
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
-                  label="Documento de Identidad (DNI / CE)"
+                  label="DNI (8 dígitos)"
                   placeholder="Ej. 72345678"
                   keyboardType="numeric"
                   value={value}
-                  onChangeText={onChange}
+                  maxLength={8}
+                  onChangeText={(texto) => onChange(soloNumeros(texto))}
                   onBlur={onBlur}
                   error={errors.numeroDocumento?.message}
                 />
               )}
             />
           </View>
-        </View>
-
-        <View style={styles.filaGrid}>
           <View style={styles.columnaGrid}>
             <Text style={styles.labelCampo}>Especialidad Agrícola</Text>
             <View style={styles.chipsContenedor}>
@@ -393,22 +385,6 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
               })}
             </View>
           </View>
-          <View style={styles.columnaGrid}>
-            <Controller
-              control={control}
-              name="cuadrilla"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  label="Cuadrilla / Equipo Habitual"
-                  placeholder="Ej. Cuadrilla 1 - Poda"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  error={errors.cuadrilla?.message}
-                />
-              )}
-            />
-          </View>
         </View>
 
         {/* Botones de Acción */}
@@ -424,7 +400,7 @@ export const UsuarioFormulario: React.FC<UsuarioFormularioProps> = ({
             titulo={esEdicion ? 'Guardar Cambios' : 'Registrar Usuario'}
             variante="primario"
             cargando={estaCargando}
-            onPress={handleSubmit(onEnviar)}
+            onPress={() => handleSubmit(onEnviar)()}
             estilo={styles.botonGuardar}
           />
         </View>

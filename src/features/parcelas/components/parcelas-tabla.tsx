@@ -65,7 +65,7 @@ export const ParcelasTabla: React.FC<ParcelasTablaProps> = ({
     }
   };
 
-  const abrirMenu = (p: ParcelaItem, ref: View | null) => {
+  const abrirMenu = (p: ParcelaItem, ref: React.ComponentRef<typeof View> | null) => {
     if (!ref) {
       setParcelaActiva(p);
       return;
@@ -167,7 +167,7 @@ export const ParcelasTabla: React.FC<ParcelasTablaProps> = ({
       anchoMinimo: 80,
       alineacion: 'center',
       render: (p: ParcelaItem) => {
-        let botonRef: View | null = null;
+        let botonRef: React.ComponentRef<typeof View> | null = null;
         return (
           <Pressable
             ref={(ref) => {

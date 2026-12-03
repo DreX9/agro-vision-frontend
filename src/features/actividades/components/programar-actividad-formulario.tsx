@@ -1004,7 +1004,7 @@ export const ProgramarActividadFormulario: React.FC<ProgramarActividadFormulario
             }
             variante="primario"
             cargando={guardando}
-            onPress={handleSubmit(handleIntentoSubmit)}
+            onPress={() => handleSubmit(handleIntentoSubmit)()}
             iconoIzquierda={<CheckCircle2 size={18} color="#FFFFFF" />}
             estilo={{ minWidth: 260 }}
           />

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import { Stack } from 'expo-router';
+import { Stack, usePathname, useRouter, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -29,6 +29,15 @@ export default function RootLayout() {
       }),
   );
   const estaAutenticado = useAuthStore((state) => state.estaAutenticado);
+  const usuario = useAuthStore((state) => state.usuario);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (estaAutenticado && usuario?.requiereCambioPassword && pathname !== '/mi-cuenta') {
+      router.replace('/mi-cuenta' as Href);
+    }
+  }, [estaAutenticado, usuario?.requiereCambioPassword, pathname, router]);
 
   return (
     <QueryClientProvider client={queryClient}>

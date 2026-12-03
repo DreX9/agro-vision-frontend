@@ -750,7 +750,7 @@ export const ActividadFormulario: React.FC<ActividadFormularioProps> = ({
                 variante="primario"
                 tamano="sm"
                 iconoIzquierda={<CheckCircle2 size={14} color="#FFFFFF" />}
-                onPress={handleSubmit(onSubmit)}
+                onPress={() => handleSubmit(onSubmit)()}
                 cargando={guardando}
               />
             )}

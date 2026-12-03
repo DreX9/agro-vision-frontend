@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REGEX_NOMBRE_TECNICO } from '@/shared/utils/validaciones-input';
 
 export const parcelaSchema = z.object({
   codigo: z
@@ -8,9 +9,11 @@ export const parcelaSchema = z.object({
     .or(z.literal('')),
   nombre: z
     .string()
+    .trim()
     .min(1, 'El nombre del lote o parcela es obligatorio')
     .min(3, 'El nombre debe tener al menos 3 caracteres')
-    .max(150, 'El nombre no puede tener más de 150 caracteres'),
+    .max(150, 'El nombre no puede tener más de 150 caracteres')
+    .regex(REGEX_NOMBRE_TECNICO, 'El nombre contiene caracteres especiales no permitidos'),
   areaHectareas: z
     .number()
     .positive('El área debe ser mayor a 0 hectáreas'),
@@ -18,7 +21,7 @@ export const parcelaSchema = z.object({
   colorHex: z.string().optional(),
   variedad: z.string().max(100, 'La variedad no puede superar 100 caracteres').optional(),
   usuarioResponsableId: z.string().optional().or(z.literal('')),
-  ubicacion: z.string().max(255, 'La referencia de ubicación no puede superar 255 caracteres').optional(),
+  ubicacion: z.string().trim().max(255, 'La referencia de ubicación no puede superar 255 caracteres').optional(),
   departamento: z.string().optional(),
   provincia: z.string().optional(),
   distrito: z.string().optional(),
