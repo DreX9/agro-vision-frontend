@@ -69,10 +69,13 @@
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": false
+      },
       "eas": {
-        "projectId": "016259ce-2074-4404-a047-5c3a89f71610"
+        "projectId": "617c92fc-21b3-4a6c-a27c-611a6ee8b014"
       }
-    }
+    },
+    "owner": "gustavoaanpc"
   }
 }
